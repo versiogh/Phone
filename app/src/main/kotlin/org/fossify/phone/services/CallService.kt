@@ -34,7 +34,6 @@ class CallService : InCallService() {
             if (state != Call.STATE_RINGING) {
                 flipToMuteHelper.stopListening()
             }
-
             if (state == Call.STATE_DISCONNECTED || state == Call.STATE_DISCONNECTING) {
                 callNotificationManager.cancelNotification()
             } else {
@@ -49,36 +48,43 @@ class CallService : InCallService() {
         CallManager.inCallService = this
         call.registerCallback(callListener)
 
+        checkFlipToMute(call)
+
+        val lowPriority = isNotificationLowPriority(call)
+        callNotificationManager.setupNotification(lowPriority)
+
+        if (lowPriority || !hasPermission(PERMISSION_POST_NOTIFICATIONS) || !canUseFullScreenIntent()) {
+            startCallActivity()
+        }
+    }
+
+    private fun checkFlipToMute(call: Call) {
         if (call.state == Call.STATE_RINGING && config.flipToMute) {
             flipToMuteHelper.startListening()
         }
+    }
 
+    private fun isNotificationLowPriority(call: Call): Boolean {
         // Incoming/Outgoing (locked): high priority (FSI)
         // Incoming (unlocked): if user opted in, low priority ➜ manual activity start, otherwise high priority (FSI)
         // Outgoing (unlocked): low priority ➜ manual activity start
         val isIncoming = !call.isOutgoing()
         val isDeviceLocked = !powerManager.isInteractive || keyguardManager.isDeviceLocked
-        val lowPriority = when {
+        return when {
             isIncoming && isDeviceLocked -> false
             !isIncoming && isDeviceLocked -> false
             isIncoming && !isDeviceLocked -> config.alwaysShowFullscreen
             else -> true
         }
+    }
 
-        callNotificationManager.setupNotification(lowPriority)
-
-        if (
-            lowPriority
-            || !hasPermission(PERMISSION_POST_NOTIFICATIONS)
-            || !canUseFullScreenIntent()
-        ) {
-            try {
-                startActivity(CallActivity.getStartIntent(this))
-            } catch (_: Exception) {
-                // seems like startActivity can throw AndroidRuntimeException and
-                // ActivityNotFoundException, not yet sure when and why, lets show a notification
-                callNotificationManager.setupNotification()
-            }
+    private fun startCallActivity() {
+        try {
+            startActivity(CallActivity.getStartIntent(this))
+        } catch (_: Exception) {
+            // seems like startActivity can throw AndroidRuntimeException and
+            // ActivityNotFoundException, not yet sure when and why, lets show a notification
+            callNotificationManager.setupNotification()
         }
     }
 
@@ -86,6 +92,7 @@ class CallService : InCallService() {
         super.onCallRemoved(call)
         flipToMuteHelper.stopListening()
         call.unregisterCallback(callListener)
+
         val wasPrimaryCall = call == CallManager.getPrimaryCall()
         CallManager.onCallRemoved(call)
 

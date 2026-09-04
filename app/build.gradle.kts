@@ -17,9 +17,9 @@ if (keystorePropertiesFile.exists()) {
 
 fun hasSigningVars(): Boolean {
     return providers.environmentVariable("SIGNING_KEY_ALIAS").orNull != null
-            && providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull != null
-            && providers.environmentVariable("SIGNING_STORE_FILE").orNull != null
-            && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
+        && providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull != null
+        && providers.environmentVariable("SIGNING_STORE_FILE").orNull != null
+        && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
 }
 
 base {
@@ -107,12 +107,6 @@ android {
         generateLocaleConfig = true
     }
 
-    tasks.withType<KotlinCompile> {
-        compilerOptions.jvmTarget.set(
-            JvmTarget.fromTarget(project.libs.versions.app.build.kotlinJVMTarget.get())
-        )
-    }
-
     namespace = project.property("APP_ID").toString()
 
     lint {
@@ -128,6 +122,12 @@ android {
             enableSplit = false
         }
     }
+}
+
+tasks.withType<KotlinCompile> {
+    compilerOptions.jvmTarget.set(
+        JvmTarget.fromTarget(project.libs.versions.app.build.kotlinJVMTarget.get())
+    )
 }
 
 detekt {
@@ -147,3 +147,4 @@ dependencies {
     implementation(libs.geocoder)
     detektPlugins(libs.compose.detekt)
 }
+

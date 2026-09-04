@@ -20,21 +20,21 @@ class FlipToMuteHelper(private val context: Context) {
         override fun onSensorChanged(event: SensorEvent?) {
             if (event?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
                 val z = event.values[2]
-
                 // Si le téléphone est levé ou face vers le haut, on le mémorise
-                if (z > 3.0f) {
+                if (z > FACE_UP_THRESHOLD) {
                     hasBeenFaceUp = true
                 }
-
                 // S'il est retourné face vers le bas ET qu'il a été vu à l'endroit avant
-                if (z < -8.0f && hasBeenFaceUp) {
+                if (z < FACE_DOWN_THRESHOLD && hasBeenFaceUp) {
                     muteRinger()
                     stopListening()
                 }
             }
         }
 
-        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+            // Not used
+        }
     }
 
     fun startListening() {
@@ -58,5 +58,10 @@ class FlipToMuteHelper(private val context: Context) {
     private fun muteRinger() {
         val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
         telecomManager.silenceRinger()
+    }
+
+    private companion object {
+        private const val FACE_UP_THRESHOLD = 3.0f
+        private const val FACE_DOWN_THRESHOLD = -8.0f
     }
 }
